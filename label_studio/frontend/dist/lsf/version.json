@@ -1,6 +1,6 @@
 {
-  "message": "fix: LEAP-89: Fix rendering of relation arrow in MIG case",
-  "commit": "bb1c54895433bd58affd79d0fbaf32b3c865f2b2",
+  "message": "fix: LEAP-447: Fix Number tag validation  (#1649)",
+  "commit": "524aa7db9517fb509cad0fa1146235577033b201",
   "branch": "master",
-  "date": "2023-12-05T16:41:20Z"
+  "date": "2024-01-30T23:47:06Z"
 }

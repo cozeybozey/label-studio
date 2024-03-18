@@ -5,7 +5,6 @@ import logging
 from typing import Any, Mapping, Optional
 
 from annoying.fields import AutoOneToOneField
-from core.bulk_update_utils import bulk_update
 from core.feature_flags import flag_set
 from core.label_config import (
     check_control_in_config_by_regex,
@@ -28,7 +27,6 @@ from core.utils.common import (
     merge_labels_counters,
 )
 from core.utils.exceptions import LabelStudioValidationErrorSentryIgnored
-from data_manager.managers import TaskQuerySet
 from django.conf import settings
 from django.core.validators import MaxLengthValidator, MinLengthValidator
 from django.db import models, transaction
@@ -375,7 +373,7 @@ class Project(ProjectMixin, models.Model):
 
     def reset_token(self):
         self.token = create_hash()
-        self.save()
+        self.save(update_fields=['token'])
 
     def add_collaborator(self, user):
         created = False
@@ -919,56 +917,6 @@ class Project(ProjectMixin, models.Model):
                 'presign_ttl': storage.presign_ttl,
             }
 
-    def _update_tasks_counters(self, queryset, from_scratch=True):
-        """
-        Update tasks counters
-        :param queryset: Tasks to update queryset
-        :param from_scratch: Skip calculated tasks
-        :return: Count of updated tasks
-        """
-        objs = []
-
-        total_annotations = Count('annotations', distinct=True, filter=Q(annotations__was_cancelled=False))
-        cancelled_annotations = Count('annotations', distinct=True, filter=Q(annotations__was_cancelled=True))
-        total_predictions = Count('predictions', distinct=True)
-        # construct QuerySet in case of list of Tasks
-        if isinstance(queryset, list) and len(queryset) > 0 and isinstance(queryset[0], Task):
-            queryset = Task.objects.filter(id__in=[task.id for task in queryset])
-        # construct QuerySet in case annotated queryset
-        if isinstance(queryset, TaskQuerySet) and queryset.exists() and isinstance(queryset[0], int):
-            queryset = Task.objects.filter(id__in=queryset)
-
-        if not from_scratch:
-            queryset = queryset.exclude(
-                Q(total_annotations__gt=0) | Q(cancelled_annotations__gt=0) | Q(total_predictions__gt=0)
-            )
-
-        # filter our tasks with 0 annotations and 0 predictions and update them with 0
-        queryset.filter(annotations__isnull=True, predictions__isnull=True).update(
-            total_annotations=0, cancelled_annotations=0, total_predictions=0
-        )
-
-        # filter our tasks with 0 annotations and 0 predictions
-        queryset = queryset.filter(Q(annotations__isnull=False) | Q(predictions__isnull=False))
-        queryset = queryset.annotate(
-            new_total_annotations=total_annotations,
-            new_cancelled_annotations=cancelled_annotations,
-            new_total_predictions=total_predictions,
-        )
-
-        for task in queryset.only('id', 'total_annotations', 'cancelled_annotations', 'total_predictions'):
-            task.total_annotations = task.new_total_annotations
-            task.cancelled_annotations = task.new_cancelled_annotations
-            task.total_predictions = task.new_total_predictions
-            objs.append(task)
-        with transaction.atomic():
-            bulk_update(
-                objs,
-                update_fields=['total_annotations', 'cancelled_annotations', 'total_predictions'],
-                batch_size=settings.BATCH_SIZE,
-            )
-        return len(objs)
-
     def _update_tasks_counters_and_is_labeled(self, task_ids, from_scratch=True):
         """
         Update tasks counters and is_labeled in batches of size settings.BATCH_SIZE.
@@ -976,6 +924,8 @@ class Project(ProjectMixin, models.Model):
         :param from_scratch: Skip calculated tasks
         :return: Count of updated tasks
         """
+        from tasks.functions import update_tasks_counters
+
         num_tasks_updated = 0
         page_idx = 0
 
@@ -984,7 +934,7 @@ class Project(ProjectMixin, models.Model):
                 # If counters are updated, is_labeled must be updated as well. Hence, if either fails, we
                 # will roll back.
                 queryset = make_queryset_from_iterable(task_ids_slice)
-                num_tasks_updated += self._update_tasks_counters(queryset, from_scratch)
+                num_tasks_updated += update_tasks_counters(queryset, from_scratch)
                 bulk_update_stats_project_tasks(queryset, self)
             page_idx += 1
         return num_tasks_updated
@@ -1004,8 +954,10 @@ class Project(ProjectMixin, models.Model):
         :param from_scratch: Skip calculated tasks
         :return: Count of updated tasks
         """
+        from tasks.functions import update_tasks_counters
+
         queryset = make_queryset_from_iterable(queryset)
-        objs = self._update_tasks_counters(queryset, from_scratch)
+        objs = update_tasks_counters(queryset, from_scratch)
         self._update_tasks_states(maximum_annotations_changed, overlap_cohort_percentage_changed, tasks_number_changed)
 
         if recalculate_all_stats and recalculate_stats_counts:
@@ -1248,37 +1200,43 @@ class ProjectSummary(models.Model):
         self.save(update_fields=['created_annotations', 'created_labels'])
 
     def remove_created_annotations_and_labels(self, annotations):
-        created_annotations = dict(self.created_annotations)
-        labels = dict(self.created_labels)
-        for annotation in annotations:
-            results = get_attr_or_item(annotation, 'result') or []
-            if not isinstance(results, list):
-                continue
+        # we are going to remove all annotations, so we'll reset the corresponding fields on the summary
+        remove_all_annotations = self.project.annotations.count() == len(annotations)
+        created_annotations, created_labels = (
+            ({}, {}) if remove_all_annotations else (dict(self.created_annotations), dict(self.created_labels))
+        )
 
-            for result in results:
-                # reduce annotation counters
-                key = self._get_annotation_key(result)
-                if key in created_annotations:
-                    created_annotations[key] -= 1
-                    if created_annotations[key] == 0:
-                        created_annotations.pop(key)
-
-                # reduce labels counters
-                from_name = result.get('from_name', None)
-                if from_name not in labels:
+        if not remove_all_annotations:
+            for annotation in annotations:
+                results = get_attr_or_item(annotation, 'result') or []
+                if not isinstance(results, list):
                     continue
-                for label in self._get_labels(result):
-                    label = str(label)
-                    if label in labels[from_name]:
-                        labels[from_name][label] -= 1
-                        if labels[from_name][label] == 0:
-                            labels[from_name].pop(label)
-                if not labels[from_name]:
-                    labels.pop(from_name)
+
+                for result in results:
+                    # reduce annotation counters
+                    key = self._get_annotation_key(result)
+                    if key in created_annotations:
+                        created_annotations[key] -= 1
+                        if created_annotations[key] == 0:
+                            created_annotations.pop(key)
+
+                    # reduce labels counters
+                    from_name = result.get('from_name', None)
+                    if from_name not in created_labels:
+                        continue
+                    for label in self._get_labels(result):
+                        label = str(label)
+                        if label in created_labels[from_name]:
+                            created_labels[from_name][label] -= 1
+                            if created_labels[from_name][label] == 0:
+                                created_labels[from_name].pop(label)
+                    if not created_labels[from_name]:
+                        created_labels.pop(from_name)
+
         logger.debug(f'summary.created_annotations = {created_annotations}')
-        logger.debug(f'summary.created_labels = {labels}')
+        logger.debug(f'summary.created_labels = {created_labels}')
         self.created_annotations = created_annotations
-        self.created_labels = labels
+        self.created_labels = created_labels
         self.save(update_fields=['created_annotations', 'created_labels'])
 
     def update_created_labels_drafts(self, drafts):
@@ -1305,25 +1263,29 @@ class ProjectSummary(models.Model):
         self.save(update_fields=['created_labels_drafts'])
 
     def remove_created_drafts_and_labels(self, drafts):
-        labels = dict(self.created_labels_drafts)
-        for draft in drafts:
-            results = get_attr_or_item(draft, 'result') or []
-            if not isinstance(results, list):
-                continue
+        # we are going to remove all drafts, so we'll reset the corresponding field on the summary
+        remove_all_drafts = AnnotationDraft.objects.filter(task__project=self.project).count() == len(drafts)
+        labels = {} if remove_all_drafts else dict(self.created_labels_drafts)
 
-            for result in results:
-                # reduce labels counters
-                from_name = result.get('from_name', None)
-                if from_name not in labels:
+        if not remove_all_drafts:
+            for draft in drafts:
+                results = get_attr_or_item(draft, 'result') or []
+                if not isinstance(results, list):
                     continue
-                for label in self._get_labels(result):
-                    label = str(label)
-                    if label in labels[from_name]:
-                        labels[from_name][label] -= 1
-                        if labels[from_name][label] == 0:
-                            labels[from_name].pop(label)
-                if not labels[from_name]:
-                    labels.pop(from_name)
+
+                for result in results:
+                    # reduce labels counters
+                    from_name = result.get('from_name', None)
+                    if from_name not in labels:
+                        continue
+                    for label in self._get_labels(result):
+                        label = str(label)
+                        if label in labels[from_name]:
+                            labels[from_name][label] -= 1
+                            if labels[from_name][label] == 0:
+                                labels[from_name].pop(label)
+                    if not labels[from_name]:
+                        labels.pop(from_name)
         logger.debug(f'summary.created_labels_drafts = {labels}')
         self.created_labels_drafts = labels
         self.save(update_fields=['created_labels_drafts'])
