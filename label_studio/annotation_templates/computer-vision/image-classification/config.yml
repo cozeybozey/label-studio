@@ -5,11 +5,25 @@ image: /static/templates/image-classification.png
 details: <h1>Classify the image</h1>
 config: |
   <View>
-    <Image name="image" value="$image"/>
-    <Choices name="choice" toName="image">
-      <Choice value="Adult content"/>
-      <Choice value="Weapons" />
-      <Choice value="Violence" />
+    <Header value="$name" size="5"/>
+    <Choices name="transcription" toName="image" choice="multiple" showInline="true">
+      <Choice value="Russeting Stem" />
+      <Choice value="Holes/punctures/cuts" />
+      <Choice value="Decay" />
+      <Choice value="Limbrubs" />
+      <Choice value="Bruises" />
+      <Choice value="Class 2 defects" />
+      <Choice value="Class 3 Defects" />
+      <Choice value="Russeting" />
+      <Choice value="Bitterpit" />
+      <Choice value="Leaf" />
+      <Choice value="Background Leaf" />
+      <Choice value="Mummie fruit" />
+      <Choice value="Bites" />
+      <Choice value="Scab" />
+      <Choice value="Stem crack" />
+      <Choice value="Skip" />
     </Choices>
+    <Image name="image" valueList="$image" zoom="true"  brightnessControl="true" contrastControl="true" crosshair="true" width="200%" maxWidth="auto" defaultZoom="original" maxHeight="auto"/>
   </View>
 
