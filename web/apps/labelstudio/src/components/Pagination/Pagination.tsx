@@ -14,12 +14,17 @@ import { useValueTracker } from "../Form/Utils";
 import { Select } from "../Form/Elements";
 import "./Pagination.scss";
 import { useUpdateEffect } from "../../utils/hooks";
+import { RadioGroup } from "../../../../../libs/datamanager/src/components/Common/RadioGroup/RadioGroup.jsx";
+// "/mnt/data/Repositories/label-studio/web/libs/datamanager/src/components/Common/RadioGroup/RadioGroup.jsx" 
+// 
+import { Tooltip } from "../Tooltip/Tooltip";
 
 interface PaginationProps {
   name?: string;
   page: number;
   totalPages: number;
   pageSize: number;
+  showDone: boolean,
   totalItems: number;
   label?: string;
   allowInput?: boolean;
@@ -30,9 +35,9 @@ interface PaginationProps {
   pageSizeOptions?: number[];
   size?: "small" | "medium" | "large";
   style?: CSSProperties;
-  onInit?: (pageNumber: number, pageSize: number) => void;
-  onChange?: (pageNumber: number, pageSize: number) => void;
-  onPageLoad?: (pageNumber: number, pageSize: number) => Promise<void>;
+  onInit?: (pageNumber: number, pageSize: number, showDone: boolean) => void;
+  onChange?: (pageNumber: number, pageSize: number, showDone: boolean) => void;
+  onPageLoad?: (pageNumber: number, pageSize: number, showDone: boolean) => Promise<void>;
 }
 
 const isSystemEvent = (e: KeyboardEvent<HTMLInputElement>): boolean => {
@@ -55,8 +60,21 @@ const getStoredPageSize = (name?: string): number | undefined => {
   return undefined;
 };
 
+const getStoredShowDone = (name?: string): string | undefined => {
+  const value = localStorage.getItem(`pages-show-done:${name}`);
+  if (isDefined(value)) {
+    return (value == 'true') ? "all" : "progress";
+  }
+
+  return "progress";
+};
+
 const setStoredPageSize = (name: string, pageSize: number) => {
   localStorage.setItem(`pages:${name}`, pageSize.toString());
+};
+
+const setStoredShowDone = (name: string, showDone: boolean) => {
+  localStorage.setItem(`pages-show-done:${name}`, showDone.toString());
 };
 
 export const Pagination: FC<PaginationProps> = forwardRef(
@@ -71,6 +89,7 @@ export const Pagination: FC<PaginationProps> = forwardRef(
       props.pageSize,
       getStoredPageSize(props.name) ?? pageSizeOptions?.[0] ?? 10,
     );
+    const [showDone, setShowDone] = useValueTracker(props.showDone);
 
     const totalPages = useMemo(() => {
       return props.totalPages ?? Math.ceil(props.totalItems / pageSize);
@@ -88,10 +107,10 @@ export const Pagination: FC<PaginationProps> = forwardRef(
     }, [currentPage, totalPages, pageSize, props.totalItems]);
 
     const handlePageLoad = useCallback(
-      async (pageNumber: number, pageSize: number) => {
+      async (pageNumber: number, pageSize: number, showDone: boolean) => {
         if (props.onPageLoad) {
           setWaiting(true);
-          await props.onPageLoad(pageNumber, pageSize);
+          await props.onPageLoad(pageNumber, pageSize, showDone);
           setWaiting(false);
         }
       },
@@ -144,7 +163,7 @@ export const Pagination: FC<PaginationProps> = forwardRef(
     };
 
     useEffect(() => {
-      props.onInit?.(currentPage, pageSize);
+      props.onInit?.(currentPage, pageSize, showDone);
       updateURL(currentPage, { replace: true });
     }, []);
 
@@ -152,16 +171,16 @@ export const Pagination: FC<PaginationProps> = forwardRef(
       if (currentPage > totalPages) {
         setPageClamped(1, true);
       } else {
-        props.onChange?.(currentPage, pageSize);
+        props.onChange?.(currentPage, pageSize, showDone);
 
-        handlePageLoad(currentPage, pageSize);
+        handlePageLoad(currentPage, pageSize, showDone);
       }
     }, [pageSize, totalPages]);
 
     useUpdateEffect(() => {
-      props.onChange?.(currentPage, pageSize);
+      props.onChange?.(currentPage, pageSize, showDone);
 
-      handlePageLoad(currentPage, pageSize);
+      handlePageLoad(currentPage, pageSize, showDone);
     }, [currentPage]);
 
     useEffect(() => {
@@ -188,6 +207,15 @@ export const Pagination: FC<PaginationProps> = forwardRef(
             {props.label}: {visibleItems.start}-{visibleItems.end}
           </Elem>
         )}
+        <Elem name="show-done">
+        <SDKRadioGroup 
+          pageName={props.name}
+          setShowDone={setShowDone}
+          handlePageLoad={handlePageLoad}
+          currentPage={currentPage}
+          pageSize={pageSize}
+        />
+      </Elem>
         <Elem name="navigation">
           {allowRewind && (
             <>
@@ -290,6 +318,38 @@ const NavigationButton: FC<{
   mod.disabled = props.disabled === true;
 
   return <Elem name="btn" mod={mod} onClick={props.onClick} />;
+};
+
+const SDKRadioGroup = ({ pageName, setShowDone, handlePageLoad, currentPage, pageSize, ...props }) => {
+  const [value, setValue] = useState(getStoredShowDone(pageName))
+
+  return (
+    <RadioGroup
+      value={value}
+      onChange={(e) => {
+        setValue(e.target.value);
+        const showDone = (e.target.value == "all") ? true : false;
+        setStoredShowDone(pageName, showDone);
+        console.log("changed")
+        console.log(localStorage.getItem(`pages-show-done:${pageName}`))
+        console.log("")
+        setShowDone(pageName, showDone);
+        handlePageLoad(currentPage, pageSize, showDone)
+      }}
+      {...props}
+    >
+      <RadioGroup.Button value="progress">
+        <Tooltip title="In progress view">
+          {<span>In Progress</span>}
+        </Tooltip>
+      </RadioGroup.Button>
+      <RadioGroup.Button value="all">
+        <Tooltip title="All view">
+          {<span>All</span>}
+        </Tooltip>
+      </RadioGroup.Button>
+    </RadioGroup>
+  );
 };
 
 export const usePage = (paramName: string, initialValue = 1) => {

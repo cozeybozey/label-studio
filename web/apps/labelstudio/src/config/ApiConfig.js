@@ -17,6 +17,8 @@ export const API_CONFIG = {
     createProject: "POST:/projects",
     deleteProject: "DELETE:/projects/:pk",
     projectResetCache: "POST:/projects/:pk/summary/reset",
+    projectDone: "POST:/projects/:pk/done",
+    projectInProgress: "POST:/projects/:pk/progress",
 
     // Presigning
     presignUrlForTask: "/../tasks/:taskID/presign",

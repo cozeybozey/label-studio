@@ -5,16 +5,12 @@ order: 1
 image: /static/templates/semantic-segmentation-with-polygons.png
 details: <h1>Draw a polygon around object</h1>
 config: |
-  <View>
+    <View>
 
-    <Header value="Select label and click the image to start"/>
-    <Image name="image" value="$image" zoom="true"/>
+    <Header value="$name" size="5"/>
+    <PolygonLabels name="label" toName="image" strokeWidth="3" pointSize="small" opacity="0.2">
 
-    <PolygonLabels name="label" toName="image"
-                   strokeWidth="3" pointSize="small"
-                   opacity="0.9">
-      <Label value="Airplane" background="red"/>
-      <Label value="Car" background="blue"/>
-    </PolygonLabels>
+    <Label value="Russeting Stem" background="#d46c16"/><Label value="Holes/punctures/cuts" background="#0d2ed3"/><Label value="Decay" background="#4dc322"/><Label value="Limbrubs" background="#e86dce"/><Label value="Bruises" background="#ee2b2b"/><Label value="Class 2 defects" background="#a448ff"/><Label value="Class 3 Defects" background="#408080"/><Label value="Russeting" background="#ff80ff"/><Label value="Bitterpit" background="#808000"/><Label value="Leaf" background="#ffff00"/><Label value="Mummie fruit" background="#9ef4ff"/><Label value="Bites" background="#115535"/><Label value="Scab" background="#a62b96"/><Label value="Stem crack" background="#ff8800"/><Label value="Calyx crack" background="#f91adb"/><Label value="Sunburn" background="#00ccff"/><Label value="Hail" background="#fb00ff"/><Label value="Hail Open" background="#5e0000"/><Label value="Sooty Mold" background="#8c00ff"/></PolygonLabels>
+    <Image name="image" value="$image" zoom="true" brightnessControl="true" contrastControl="true" crosshair="true" width="60%"/>
 
-  </View>
+    </View>

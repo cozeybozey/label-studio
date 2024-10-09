@@ -156,6 +156,7 @@ class ProjectSerializer(FlexFieldsModelSerializer):
             'finished_task_number',
             'queue_total',
             'queue_done',
+            'is_done',
         ]
 
     def validate_label_config(self, value):
@@ -255,6 +256,7 @@ class ProjectModelVersionExtendedSerializer(serializers.Serializer):
 class GetFieldsSerializer(serializers.Serializer):
     include = serializers.CharField(required=False)
     filter = serializers.CharField(required=False, default='all')
+    show_done = serializers.BooleanField(required=False, default=False)
 
     def validate_include(self, value):
         if value is not None:
@@ -264,3 +266,6 @@ class GetFieldsSerializer(serializers.Serializer):
     def validate_filter(self, value):
         if value in ['all', 'pinned_only', 'exclude_pinned']:
             return value
+
+    def validate_show_done(self, value):
+        return value

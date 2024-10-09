@@ -186,6 +186,18 @@
         "decorators": ""
     },
     {
+        "url": "/api/projects/<int:pk>/done/",
+        "module": "projects.api.ProjectDoneAPI",
+        "name": "projects:api:project-done",
+        "decorators": ""
+    },
+    {
+        "url": "/api/projects/<int:pk>/progress/",
+        "module": "projects.api.ProjectInProgressAPI",
+        "name": "projects:api:project-progress",
+        "decorators": ""
+    },
+    {
         "url": "/api/projects/<int:pk>/imports/<int:import_pk>/",
         "module": "projects.api.ProjectImportAPI",
         "name": "projects:api:project-imports",

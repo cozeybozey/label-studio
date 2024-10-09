@@ -9,7 +9,7 @@ import { absoluteURL } from "../../utils/helpers";
 
 const DEFAULT_CARD_COLORS = ["#FFFFFF", "#FDFDFC"];
 
-export const ProjectsList = ({ projects, currentPage, totalItems, loadNextPage, pageSize }) => {
+export const ProjectsList = ({ projects, currentPage, totalItems, loadNextPage, pageSize, showDone }) => {
   return (
     <>
       <Elem name="list">
@@ -26,7 +26,8 @@ export const ProjectsList = ({ projects, currentPage, totalItems, loadNextPage, 
           urlParamName="page"
           pageSize={pageSize}
           pageSizeOptions={[10, 30, 50, 100]}
-          onPageLoad={(page, pageSize) => loadNextPage(page, pageSize)}
+          showDone={showDone}
+          onPageLoad={(page, pageSize, showDone) => loadNextPage(page, pageSize, showDone)}
         />
       </Elem>
     </>

@@ -249,13 +249,19 @@ class ProjectListAPI(generics.ListCreateAPIView):
     def get_queryset(self):
         serializer = GetFieldsSerializer(data=self.request.query_params)
         serializer.is_valid(raise_exception=True)
+        print("serializer", serializer)
+        print("serializerval", serializer.validated_data)
         fields = serializer.validated_data.get('include')
         filter = serializer.validated_data.get('filter')
+        show_done = serializer.validated_data.get('show_done')
+        print("showdone", show_done)
         projects = Project.objects.filter(organization=self.request.user.active_organization).order_by(
             F('pinned_at').desc(nulls_last=True), '-created_at'
         )
         if filter in ['pinned_only', 'exclude_pinned']:
             projects = projects.filter(pinned_at__isnull=filter == 'exclude_pinned')
+        if not show_done:
+            projects = projects.filter(is_done=False)
         return ProjectManager.with_counts_annotate(projects, fields=fields).prefetch_related('members', 'created_by')
 
     def get_serializer_context(self):
@@ -599,6 +605,39 @@ class ProjectSummaryResetAPI(GetParentObjectMixin, generics.CreateAPIView):
         )
         return Response(status=status.HTTP_200_OK)
 
+class ProjectDoneAPI(GetParentObjectMixin, generics.CreateAPIView):
+    """TODO add comment.
+    """
+
+    parser_classes = (JSONParser,)
+    parent_queryset = Project.objects.all()
+    permission_required = ViewClassPermission(
+        POST=all_permissions.projects_change,
+    )
+
+    @swagger_auto_schema(auto_schema=None)
+    def post(self, *args, **kwargs):
+        project = self.get_parent_object()
+        project.is_done = True
+        project.save(update_fields=['is_done'])
+        return Response(status=status.HTTP_200_OK)
+
+class ProjectInProgressAPI(GetParentObjectMixin, generics.CreateAPIView):
+    """TODO add comment.
+    """
+
+    parser_classes = (JSONParser,)
+    parent_queryset = Project.objects.all()
+    permission_required = ViewClassPermission(
+        POST=all_permissions.projects_change,
+    )
+
+    @swagger_auto_schema(auto_schema=None)
+    def post(self, *args, **kwargs):
+        project = self.get_parent_object()
+        project.is_done = False
+        project.save(update_fields=['is_done'])
+        return Response(status=status.HTTP_200_OK)
 
 @method_decorator(
     name='get',

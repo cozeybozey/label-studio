@@ -58,7 +58,6 @@ const initializeDataManager = async (root, props, params) => {
 const buildLink = (path, params) => {
   return generatePath(`/projects/:id${path}`, params);
 };
-
 export const DataManagerPage = ({ ...props }) => {
   const dependencies = useMemo(loadDependencies);
   const toast = useContext(ToastContext);
@@ -66,13 +65,15 @@ export const DataManagerPage = ({ ...props }) => {
   const params = useParams();
   const history = useHistory();
   const api = useAPI();
-  const { project } = useProject();
+  const { project, fetchProject } = useProject();
   const setContextProps = useContextProps();
   const [crashed, setCrashed] = useState(false);
   const [loading, setLoading] = useState(!window.DataManager || !window.LabelStudio);
   const dataManagerRef = useRef();
   const projectId = project?.id;
-
+  const updateProject = useCallback(() => {
+    fetchProject(project.id, true);
+  }, [project]);  
   const init = useCallback(async () => {
     if (!window.LabelStudio) return;
     if (!window.DataManager) return;
@@ -108,6 +109,28 @@ export const DataManagerPage = ({ ...props }) => {
 
     dataManager.on("exportClicked", () => {
       history.push(buildLink("/data/export", { id: params.id }));
+    });
+
+    dataManager.on("doneToggleClicked", (value) => {
+      if (value == "done") {
+        api.callApi("projectDone", 
+          {
+            params: {
+              pk: project.id,
+            },
+          }
+        );
+      }
+      else {
+        api.callApi("projectInProgress", 
+          {
+            params: {
+              pk: project.id,
+            },
+          }
+        );
+      }
+      updateProject();
     });
 
     dataManager.on("error", (response) => {

@@ -39,7 +39,8 @@ export const ProjectsPage = () => {
     setNetworkState("loading");
     abortController.renew(); // Cancel any in flight requests
 
-    const requestParams = { page, page_size: pageSize };
+    const showDone = localStorage.getItem('pages-show-done:projects-list') ?? 'false';
+    const requestParams = { page, page_size: pageSize, show_done: showDone };
 
     if (isFF(FF_DEV_2575)) {
       requestParams.include = [
@@ -83,6 +84,7 @@ export const ProjectsPage = () => {
             "finished_task_number",
           ].join(","),
           page_size: pageSize,
+          show_done: showDone,
         },
         signal: abortController.controller.current.signal,
         errorFilter: (e) => e.error.includes("aborted"),

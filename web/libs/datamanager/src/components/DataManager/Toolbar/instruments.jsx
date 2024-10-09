@@ -6,7 +6,7 @@ import { FieldsButton } from "../../Common/FieldsButton";
 import { FiltersPane } from "../../Common/FiltersPane";
 import { Icon } from "../../Common/Icon/Icon";
 import { Interface } from "../../Common/Interface";
-import { ExportButton, ImportButton } from "../../Common/SDKButtons";
+import { ExportButton, ImportButton, DoneToggle } from "../../Common/SDKButtons";
 import { Tooltip } from "../../Common/Tooltip/Tooltip";
 import { ActionsButton } from "./ActionsButton";
 import { GridWidthButton } from "./GridWidthButton";
@@ -68,6 +68,9 @@ const ImportButtonWithChecks = ({ size }) => {
 export const instruments = {
   "view-toggle": ({ size }) => {
     return <ViewToggle size={size} style={style} />;
+  },
+  "done-toggle": ({ size }) => {
+    return <DoneToggle size={size} style={style} />;
   },
   columns: ({ size }) => {
     const iconProps = {
