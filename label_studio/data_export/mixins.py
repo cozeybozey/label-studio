@@ -233,7 +233,6 @@ class ExportMixin:
 
     def save_file(self, file, md5):
         now = datetime.now()
-        # file_name = f'project-{self.project.id}-at-{now.strftime("%Y-%m-%d-%H-%M")}-{md5[0:8]}.json'
         file_name = self.project.title
         file_path = f'{self.project.id}/{file_name}'  # finally file will be in settings.DELAYED_EXPORT_DIR/self.project.id/file_name
         file_ = File(file, name=file_path)
