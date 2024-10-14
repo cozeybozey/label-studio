@@ -14,9 +14,7 @@ import { useValueTracker } from "../Form/Utils";
 import { Select } from "../Form/Elements";
 import "./Pagination.scss";
 import { useUpdateEffect } from "../../utils/hooks";
-import { RadioGroup } from "../../../../../libs/datamanager/src/components/Common/RadioGroup/RadioGroup.jsx";
-// "/mnt/data/Repositories/label-studio/web/libs/datamanager/src/components/Common/RadioGroup/RadioGroup.jsx" 
-// 
+import { RadioGroup } from "../../../../../libs/datamanager/src/components/Common/RadioGroup/RadioGroup.jsx"; 
 import { Tooltip } from "../Tooltip/Tooltip";
 
 interface PaginationProps {
@@ -200,7 +198,7 @@ export const Pagination: FC<PaginationProps> = forwardRef(
       return () => window.removeEventListener("popstate", popStateHandler);
     }, [props.urlParamName]);
 
-    return totalPages > 1 ? (
+    return ( 
       <Block name="pagination-ls" mod={{ disabled, size, waiting }} style={props.style}>
         {props.label && isDefined(pageSize) && (
           <Elem name="label">
@@ -304,7 +302,7 @@ export const Pagination: FC<PaginationProps> = forwardRef(
           </Elem>
         )}
       </Block>
-    ) : null;
+    );
   },
 );
 
@@ -330,9 +328,6 @@ const SDKRadioGroup = ({ pageName, setShowDone, handlePageLoad, currentPage, pag
         setValue(e.target.value);
         const showDone = (e.target.value == "all") ? true : false;
         setStoredShowDone(pageName, showDone);
-        console.log("changed")
-        console.log(localStorage.getItem(`pages-show-done:${pageName}`))
-        console.log("")
         setShowDone(pageName, showDone);
         handlePageLoad(currentPage, pageSize, showDone)
       }}

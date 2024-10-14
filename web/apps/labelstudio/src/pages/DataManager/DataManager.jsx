@@ -120,6 +120,7 @@ export const DataManagerPage = ({ ...props }) => {
             },
           }
         );
+        project.is_done = true;
       }
       else {
         api.callApi("projectInProgress", 
@@ -129,8 +130,8 @@ export const DataManagerPage = ({ ...props }) => {
             },
           }
         );
+        project.is_done = false;
       }
-      updateProject();
     });
 
     dataManager.on("error", (response) => {

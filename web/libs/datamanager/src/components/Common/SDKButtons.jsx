@@ -19,8 +19,6 @@ const SDKButton = ({ eventName, ...props }) => {
 
 const SDKRadioGroup = ({ eventName, ...props }) => {
   const sdk = useSDK();
-  console.log(sdk.project.is_done)
-  console.log("passed")
   const [value, setValue] = useState(sdk.project.is_done ? "done" : "progress")
 
   return sdk.hasHandler(eventName) ? (
@@ -29,8 +27,6 @@ const SDKRadioGroup = ({ eventName, ...props }) => {
       onChange={(e) => {
         setValue(e.target.value);
         sdk.invoke(eventName, e.target.value);
-        console.log("changed")
-        console.log(sdk.project.is_done)
       }}
       {...props}
     >
