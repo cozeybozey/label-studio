@@ -11,13 +11,13 @@ import ujson as json
 from core import version
 from core.feature_flags import flag_set
 from core.utils.common import load_func
-from core.utils.io import get_all_files_from_dir, get_temp_dir, read_bytes_stream
+from core.utils.io import get_all_files_from_dir, get_temp_dir, path_to_open_binary_file
 from django.conf import settings
 from django.db import models
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 from django.utils.translation import gettext_lazy as _
-from label_studio_converter import Converter
+from label_studio_sdk.converter import Converter
 from tasks.models import Annotation
 
 logger = logging.getLogger(__name__)
@@ -143,11 +143,15 @@ class DataExport(object):
 
     @staticmethod
     def generate_export_file(project, tasks, output_format, download_resources, get_args):
+        """Generate export file and return it as an open file object.
+
+        Be sure to close the file after using it, to avoid wasting disk space.
+        """
+
         # prepare for saving
         now = datetime.now()
         data = json.dumps(tasks, ensure_ascii=False)
         md5 = hashlib.md5(json.dumps(data).encode('utf-8')).hexdigest()   # nosec
-        # name = 'project-' + str(project.id) + '-at-' + now.strftime('%Y-%m-%d-%H-%M') + f'-{md5[0:8]}'  TODO AKN Possibly turn back on at some point
         name = project.title
 
         input_json = DataExport.save_export_files(project, now, get_args, data, md5, name)
@@ -166,13 +170,13 @@ class DataExport(object):
                 output_file = files[0]
                 ext = os.path.splitext(output_file)[-1]
                 content_type = f'application/{ext}'
-                out = read_bytes_stream(output_file)
+                out = path_to_open_binary_file(output_file)
                 filename = name + os.path.splitext(output_file)[-1]
                 return out, content_type, filename
 
             # otherwise pack output directory into archive
             shutil.make_archive(tmp_dir, 'zip', tmp_dir)
-            out = read_bytes_stream(os.path.abspath(tmp_dir + '.zip'))
+            out = path_to_open_binary_file(os.path.abspath(tmp_dir + '.zip'))
             content_type = 'application/zip'
             filename = name + '.zip'
             return out, content_type, filename

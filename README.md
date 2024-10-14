@@ -28,6 +28,7 @@ Install Label Studio locally, or deploy it in a cloud instance. [Or, sign up for
 - [Install locally with Docker](#install-locally-with-docker)
 - [Run with Docker Compose (Label Studio + Nginx + PostgreSQL)](#run-with-docker-compose)
 - [Install locally with pip](#install-locally-with-pip)
+- [Install locally with poetry](#install-locally-with-poetry)
 - [Install locally with Anaconda](#install-locally-with-anaconda)
 - [Install for local development](#install-for-local-development)
 - [Deploy in a cloud instance](#deploy-in-a-cloud-instance)
@@ -88,6 +89,24 @@ pip install label-studio
 label-studio
 ```
 
+### Install locally with poetry
+
+```bash
+### install poetry
+pip install poetry
+
+### set poetry environment
+poetry new my-label-studio
+cd my-label-studio
+poetry add label-studio
+
+### activate poetry environment
+poetry shell
+
+### Start the server at http://localhost:8080
+label-studio
+```
+
 ### Install locally with Anaconda
 
 ```bash
@@ -99,11 +118,12 @@ pip install label-studio
 
 ### Install for local development
 
-You can run the latest Label Studio version locally without installing the package with pip. 
+You can run the latest Label Studio version locally without installing the package from pypi. 
 
 ```bash
 # Install all package dependencies
-pip install -e .
+pip install poetry
+poetry install
 # Run database migrations
 python label_studio/manage.py migrate
 python label_studio/manage.py collectstatic
@@ -122,14 +142,8 @@ You can deploy Label Studio with one click in Heroku, Microsoft Azure, or Google
 
 #### Apply frontend changes
 
-For information about updating the frontend, see [label-studio/web/README.md](https://github.com/HumanSignal/label-studio/blob/develop/web/README.md#usage-instructions).
+For information about updating the frontend, see [label-studio/web/README.md](https://github.com/HumanSignal/label-studio/blob/develop/web/README.md#installation-instructions).
 
-### Troubleshoot installation
-If you see any errors during installation, try to rerun the installation
-
-```bash
-pip install --ignore-installed label-studio
-```
 
 #### Install dependencies on Windows 
 To run Label Studio on Windows, download and install the following wheel packages from [Gohlke builds](https://www.lfd.uci.edu/~gohlke/pythonlibs) to ensure you're using the correct version of Python:
@@ -150,7 +164,7 @@ pip install label-studio
 To add the tests' dependencies to your local install:
 
 ```bash
-pip install -r deploy/requirements-test.txt
+poetry install --with test
 ```
 
 Alternatively, it is possible to run the unit tests from a Docker container in which the test dependencies are installed:
@@ -173,8 +187,7 @@ DJANGO_DB=sqlite DJANGO_SETTINGS_MODULE=core.settings.label_studio pytest -vv
 # testing container without additional configuration)
 DJANGO_DB=default DJANGO_SETTINGS_MODULE=core.settings.label_studio pytest -vv
 ```
-
-
+ 
 ## What you get from Label Studio
 
 ![Screenshot of Label Studio data manager grid view with images](https://raw.githubusercontent.com/heartexlabs/label-studio/master/images/labelstudio-ui.gif)
@@ -218,32 +231,27 @@ You can use Label Studio as an independent part of your machine learning workflo
 | label-studio | Server, distributed as a pip package |
 | [Frontend library](web/libs/editor/) | The Label Studio frontend library. This uses React to build the UI and mobx-state-tree for state management. |  
 | [Data Manager library](web/libs/datamanager/) | A library for the Data Manager, our data exploration tool. | 
-| [label-studio-converter](https://github.com/heartexlabs/label-studio-converter) | Encode labels in the format of your favorite machine learning library | 
-| [label-studio-transformers](https://github.com/heartexlabs/label-studio-transformers) | Transformers library connected and configured for use with Label Studio |
-
-
-## Roadmap
-
-Want to use **The Coolest Feature X** but Label Studio doesn't support it? Check out [our public roadmap](roadmap.md)!
+| [label-studio-converter](https://github.com/HumanSignal/label-studio-converter) | Encode labels in the format of your favorite machine learning library | 
+| [label-studio-transformers](https://github.com/HumanSignal/label-studio-transformers) | Transformers library connected and configured for use with Label Studio |
 
 ## Citation
 
 ```tex
 @misc{Label Studio,
   title={{Label Studio}: Data labeling software},
-  url={https://github.com/heartexlabs/label-studio},
-  note={Open source software available from https://github.com/heartexlabs/label-studio},
+  url={https://github.com/HumanSignal/label-studio},
+  note={Open source software available from https://github.com/HumanSignal/label-studio},
   author={
     Maxim Tkachenko and
     Mikhail Malyuk and
     Andrey Holmanyuk and
     Nikolai Liubimov},
-  year={2020-2022},
+  year={2020-2024},
 }
 ```
 
 ## License
 
-This software is licensed under the [Apache 2.0 LICENSE](/LICENSE) © [Heartex](https://www.heartex.com/). 2020-2022
+This software is licensed under the [Apache 2.0 LICENSE](/LICENSE) © [Heartex](https://www.heartex.com/). 2020-2024
 
 <img src="https://user-images.githubusercontent.com/12534576/192582529-cf628f58-abc5-479b-a0d4-8a3542a4b35e.png" title="Hey everyone!" width="180" />

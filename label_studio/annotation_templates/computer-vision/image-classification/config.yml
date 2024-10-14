@@ -22,6 +22,11 @@ config: |
       <Choice value="Bites" />
       <Choice value="Scab" />
       <Choice value="Stem crack" />
+      <Choice value="Calyx crack" />
+      <Choice value="Sunburn" />
+      <Choice value="Hail" />
+      <Choice value="Hail Open" />
+      <Choice value="Sooty Mold" />
       <Choice value="Skip" />
     </Choices>
     <Image name="image" valueList="$image" zoom="true"  brightnessControl="true" contrastControl="true" crosshair="true" width="200%" maxWidth="auto" defaultZoom="original" maxHeight="auto"/>

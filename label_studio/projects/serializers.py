@@ -57,7 +57,7 @@ class ProjectSerializer(FlexFieldsModelSerializer):
 
     created_by = UserSimpleSerializer(default=CreatedByFromContext(), help_text='Project owner')
 
-    parsed_label_config = SerializerMethodField(
+    parsed_label_config = serializers.JSONField(
         default=None, read_only=True, help_text='JSON-formatted labeling configuration'
     )
     start_training_on_annotation_update = SerializerMethodField(
@@ -94,6 +94,7 @@ class ProjectSerializer(FlexFieldsModelSerializer):
         # FIXME: remake this logic with start_training_on_annotation_update
         initial_data = data
         data = super().to_internal_value(data)
+
         if 'start_training_on_annotation_update' in initial_data:
             data['min_annotations_to_start_training'] = int(initial_data['start_training_on_annotation_update'])
 
@@ -155,6 +156,7 @@ class ProjectSerializer(FlexFieldsModelSerializer):
             'finished_task_number',
             'queue_total',
             'queue_done',
+            'is_done',
         ]
 
     def validate_label_config(self, value):
@@ -165,6 +167,31 @@ class ProjectSerializer(FlexFieldsModelSerializer):
             # Existing project is updated
             self.instance.validate_config(value)
         return value
+
+    def validate_model_version(self, value):
+        """Custom model_version validation"""
+        p = self.instance
+
+        # Only run the validation if model_version is about to change
+        # and it contains a string
+        if p is not None and p.model_version != value and value != '':
+            # that model_version should either match live ml backend
+            # or match version in predictions
+
+            if p.ml_backends.filter(title=value).union(p.predictions.filter(project=p, model_version=value)).exists():
+                return value
+            else:
+                raise serializers.ValidationError(
+                    "Model version doesn't exist either as live model or as static predictions."
+                )
+
+        return value
+
+    def update(self, instance, validated_data):
+        if validated_data.get('show_collab_predictions') is False:
+            instance.model_version = ''
+
+        return super().update(instance, validated_data)
 
     def get_queue_total(self, project):
         remain = project.tasks.filter(
@@ -220,9 +247,16 @@ class ProjectReimportSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
+class ProjectModelVersionExtendedSerializer(serializers.Serializer):
+    model_version = serializers.CharField()
+    count = serializers.IntegerField()
+    latest = serializers.DateTimeField()
+
+
 class GetFieldsSerializer(serializers.Serializer):
     include = serializers.CharField(required=False)
     filter = serializers.CharField(required=False, default='all')
+    show_done = serializers.BooleanField(required=False, default=False)
 
     def validate_include(self, value):
         if value is not None:
@@ -232,3 +266,6 @@ class GetFieldsSerializer(serializers.Serializer):
     def validate_filter(self, value):
         if value in ['all', 'pinned_only', 'exclude_pinned']:
             return value
+
+    def validate_show_done(self, value):
+        return value

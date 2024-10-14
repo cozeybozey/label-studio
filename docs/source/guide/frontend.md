@@ -7,7 +7,7 @@ order_enterprise: 0
 hide_menu: true
 meta_title: Customize User Interface
 meta_description: Label Studio documentation for integrating the Label Studio frontend interface into your own machine learning or data labeling application workflow.
-section: "Integration and Development"
+section: "Integrate & Extend"
 
 ---
 
@@ -106,7 +106,7 @@ const labelStudio = new LabelStudio('label-studio', {
     predictions: [],
     id: 1,
     data: {
-      image: "https://htx-misc.s3.amazonaws.com/opensource/label-studio/examples/images/nick-owuor-astro-nic-visuals-wDifg5xc9Z4-unsplash.jpg"
+      image: "https://htx-pub.s3.us-east-1.amazonaws.com/examples/images/nick-owuor-astro-nic-visuals-wDifg5xc9Z4-unsplash.jpg"
     }
   }
 });
@@ -202,7 +202,7 @@ const task = {
   predictions: [],
   id: 1,
   data: {
-    image: "https://htx-misc.s3.amazonaws.com/opensource/label-studio/examples/images/nick-owuor-astro-nic-visuals-wDifg5xc9Z4-unsplash.jpg"
+    image: "https://htx-pub.s3.us-east-1.amazonaws.com/examples/images/nick-owuor-astro-nic-visuals-wDifg5xc9Z4-unsplash.jpg"
   }
 }
 

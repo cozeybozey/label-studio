@@ -186,6 +186,18 @@
         "decorators": ""
     },
     {
+        "url": "/api/projects/<int:pk>/done/",
+        "module": "projects.api.ProjectDoneAPI",
+        "name": "projects:api:project-done",
+        "decorators": ""
+    },
+    {
+        "url": "/api/projects/<int:pk>/progress/",
+        "module": "projects.api.ProjectInProgressAPI",
+        "name": "projects:api:project-progress",
+        "decorators": ""
+    },
+    {
         "url": "/api/projects/<int:pk>/imports/<int:import_pk>/",
         "module": "projects.api.ProjectImportAPI",
         "name": "projects:api:project-imports",
@@ -201,12 +213,6 @@
         "url": "/api/projects/<int:pk>/tasks/",
         "module": "projects.api.ProjectTaskListAPI",
         "name": "projects:api:project-tasks-list",
-        "decorators": ""
-    },
-    {
-        "url": "/api/projects/<int:pk>/ground-truth-tasks/",
-        "module": "projects.api.ProjectGroundTruthTaskListAPI",
-        "name": "projects:api:project-gt-tasks-list",
         "decorators": ""
     },
     {
@@ -312,6 +318,18 @@
         "decorators": ""
     },
     {
+        "url": "/api/dm/views/order/",
+        "module": "data_manager.api.ViewAPI",
+        "name": "data_manager:api:view-update-order",
+        "decorators": ""
+    },
+    {
+        "url": "/api/dm/views/order\\.<format>/",
+        "module": "data_manager.api.ViewAPI",
+        "name": "data_manager:api:view-update-order",
+        "decorators": ""
+    },
+    {
         "url": "/api/dm/views/<pk>/",
         "module": "data_manager.api.ViewAPI",
         "name": "data_manager:api:view-detail",
@@ -330,7 +348,7 @@
         "decorators": ""
     },
     {
-        "url": "/api/dm/\\.<format>/",
+        "url": "/api/dm/<drf_format_suffix:format>",
         "module": "rest_framework.routers.APIRootView",
         "name": "data_manager:api:api-root",
         "decorators": ""
@@ -468,7 +486,7 @@
         "decorators": ""
     },
     {
-        "url": "/api/\\.<format>/",
+        "url": "/api/<drf_format_suffix:format>",
         "module": "rest_framework.routers.APIRootView",
         "name": "api-root",
         "decorators": ""
@@ -600,7 +618,7 @@
         "decorators": ""
     },
     {
-        "url": "/api/\\.<format>/",
+        "url": "/api/<drf_format_suffix:format>",
         "module": "rest_framework.routers.APIRootView",
         "name": "tasks:api-predictions:api-root",
         "decorators": ""
@@ -948,6 +966,12 @@
         "decorators": ""
     },
     {
+        "url": "/api/ml/<int:pk>/predict/test",
+        "module": "ml.api.MLBackendPredictTestAPI",
+        "name": "ml:api:ml-predict-test",
+        "decorators": ""
+    },
+    {
         "url": "/api/ml/<int:pk>/interactive-annotating",
         "module": "ml.api.MLBackendInteractiveAnnotating",
         "name": "ml:api:ml-interactive-annotating",
@@ -1032,7 +1056,7 @@
         "decorators": ""
     },
     {
-        "url": "/api/\\.<format>/",
+        "url": "/api/<drf_format_suffix:format>",
         "module": "rest_framework.routers.APIRootView",
         "name": "labels_manager:api-labels:api-root",
         "decorators": ""
