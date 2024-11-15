@@ -277,6 +277,10 @@ class Project(ProjectMixin, models.Model):
         _('done'), default=False, help_text='Whether or not the project has been finished annotating'
     )
 
+    channels = models.JSONField(
+        _('channels'), default=dict, help_text='The channels that are available in the fruitfile set belonging to this project'
+    )
+
     def __init__(self, *args, **kwargs):
         super(Project, self).__init__(*args, **kwargs)
         self.__original_label_config = self.label_config

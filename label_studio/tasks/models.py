@@ -162,6 +162,18 @@ class Task(TaskMixin, models.Model):
         db_index=True,
         help_text='When the last comment was updated',
     )
+    ff_id = models.BigIntegerField(
+        _('ff id'),
+        default=0,
+        db_index=True,
+        help_text='Fruitfile id',
+    )    
+    time_set_cam_set_id = models.BigIntegerField(
+        _('time set cam set id'),
+        default=0,
+        db_index=True,
+        help_text='TimeSetCamSet id',
+    )
 
     objects = TaskManager()  # task manager by default
     prepared = PreparedTaskManager()  # task manager with filters, ordering, etc for data_manager app
