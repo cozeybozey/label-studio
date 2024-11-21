@@ -273,6 +273,10 @@ class Project(ProjectMixin, models.Model):
 
     pinned_at = models.DateTimeField(_('pinned at'), null=True, default=None, help_text='Pinned date and time')
 
+    ff_set_id = models.BigIntegerField(
+        _('ff set id'), default=0, db_index=True, help_text='Fruitfile set id',
+    )    
+
     is_done = models.BooleanField(
         _('done'), default=False, help_text='Whether or not the project has been finished annotating'
     )

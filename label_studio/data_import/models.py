@@ -31,7 +31,7 @@ def upload_name_generator(instance, filename):
 class FileUpload(models.Model):
     user = models.ForeignKey('users.User', related_name='file_uploads', on_delete=models.CASCADE)
     project = models.ForeignKey('projects.Project', related_name='file_uploads', on_delete=models.CASCADE)
-    file = models.FileField(upload_to=upload_name_generator)
+    file = models.FileField(upload_to=upload_name_generator, max_length=256)
 
     def has_permission(self, user):
         user.project = self.project  # link for activity log
