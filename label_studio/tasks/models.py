@@ -173,6 +173,7 @@ class Task(TaskMixin, models.Model):
         default=0,
         db_index=True,
         help_text='TimeSetCamSet id',
+        null=True
     )
 
     objects = TaskManager()  # task manager by default
