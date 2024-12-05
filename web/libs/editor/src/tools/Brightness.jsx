@@ -9,8 +9,12 @@ import ToolMixin from "../mixins/Tool";
 import { Tool } from "../components/Toolbar/Tool";
 import { Range } from "../common/Range/Range";
 import { IconBrightnessTool } from "../assets/icons";
+import { isDefined } from "../utils/utilities";
 
 const ToolView = observer(({ item }) => {
+  if (isDefined(localStorage.getItem('brightness'))) {
+    item.setStroke(parseInt(localStorage.getItem('brightness')))
+  }
   return (
     <Tool
       active={item.selected}

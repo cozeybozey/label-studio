@@ -189,6 +189,7 @@ export const ImageEntity = types
 
     setBrightnessGrade(grade) {
       self.brightnessGrade = grade;
+      localStorage.setItem('brightness', grade)
     },
 
     setContrastGrade(grade) {
