@@ -657,8 +657,8 @@ const _Annotation = types
       self.names.forEach((tag) => {
         if (tag.type.endsWith("labels")) {
           // @todo check for choice="multiple" and multiple preselected labels
-          const preselected = tag.children?.find((label) => label.initiallySelected);
-
+          const preselected = tag.children?.find((label) => (label.initiallySelected || 
+            localStorage.getItem('selected_label') == label.value));
           if (preselected) preselected.setSelected(true);
         }
       });

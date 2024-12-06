@@ -271,6 +271,9 @@ const Model = types
      */
     setSelected(value) {
       self.selected = value;
+      if (value) {
+        localStorage.setItem('selected_label', self.value);
+      }      
     },
 
     onHotKey() {
