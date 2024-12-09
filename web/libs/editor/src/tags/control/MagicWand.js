@@ -85,14 +85,14 @@ import { FF_DEV_4081, isFF } from "../../utils/feature-flags";
  * @param {string} toName                    - Name of the image to label
  * @param {float=} [opacity=0.6]             - Opacity of the Magic Wand region during use
  * @param {number=} [blurradius=5]           - The edges of a Magic Wand region are blurred and simplified, this is the radius of the blur kernel
- * @param {number=} [defaultthreshold=15]    - When the user initially clicks without dragging, how far a color has to be from the initial selected pixel to also be selected
+ * @param {number=} [defaultthreshold=2]    - When the user initially clicks without dragging, how far a color has to be from the initial selected pixel to also be selected
  */
 
 const TagAttrs = types.model({
   toname: types.maybeNull(types.string),
   opacity: types.optional(customTypes.range(), "0.6"),
   blurradius: types.optional(types.string, "5"),
-  defaultthreshold: types.optional(types.string, "15"),
+  defaultthreshold: types.optional(types.string, "2"),
 });
 
 const Model = types

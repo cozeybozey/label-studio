@@ -591,15 +591,21 @@ const Model = types
             index,
           });
         });
+        const storage_index = localStorage.getItem('image_index');
+        if (isDefined(storage_index) && parseInt(storage_index) < self.imageEntities.length) {
+          self.setCurrentImage(parseInt(storage_index))
+        }
+        else {
+          self.setCurrentImage(0);
+        }
       } else {
         self.imageEntities.push({
           id: `${self.name}#0`,
           src: parsedValue,
           index: 0,
         });
+        self.setCurrentImage(0);
       }
-
-      self.setCurrentImage(0);
     }
 
     function afterAttach() {
@@ -758,6 +764,7 @@ const Model = types
     },
 
     setCurrentImage(index = 0) {
+      localStorage.setItem('image_index', index)
       index = index ?? 0;
       if (index === self.currentImage) return;
 
