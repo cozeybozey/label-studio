@@ -34,6 +34,8 @@ export const ProjectsList = ({ projects, currentPage, totalItems, loadNextPage, 
   );
 };
 
+// TODO AKN I turned this off for now, because it made it impossible to see the projects again
+// TODO AKN after setting every project to done. So currently this list is never used
 export const EmptyProjectsList = ({ openModal }) => {
   return (
     <Block name="empty-projects-page">

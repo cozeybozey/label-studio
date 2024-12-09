@@ -249,12 +249,9 @@ class ProjectListAPI(generics.ListCreateAPIView):
     def get_queryset(self):
         serializer = GetFieldsSerializer(data=self.request.query_params)
         serializer.is_valid(raise_exception=True)
-        print("serializer", serializer)
-        print("serializerval", serializer.validated_data)
         fields = serializer.validated_data.get('include')
         filter = serializer.validated_data.get('filter')
         show_done = serializer.validated_data.get('show_done')
-        print("showdone", show_done)
         projects = Project.objects.filter(organization=self.request.user.active_organization).order_by(
             F('pinned_at').desc(nulls_last=True), '-created_at'
         )
@@ -606,7 +603,8 @@ class ProjectSummaryResetAPI(GetParentObjectMixin, generics.CreateAPIView):
         return Response(status=status.HTTP_200_OK)
 
 class ProjectDoneAPI(GetParentObjectMixin, generics.CreateAPIView):
-    """TODO add comment.
+    """Project is set to done. This means that it can be selected for post processing in the Deep Learnig Tool.
+    It also means that if shown projects are set to "In Progress" then this project will not appear anymore.
     """
 
     parser_classes = (JSONParser,)
@@ -623,7 +621,8 @@ class ProjectDoneAPI(GetParentObjectMixin, generics.CreateAPIView):
         return Response(status=status.HTTP_200_OK)
 
 class ProjectInProgressAPI(GetParentObjectMixin, generics.CreateAPIView):
-    """TODO add comment.
+    """Project is set to in progress. This means that it cannot be selected for post processing in the Deep Learning Tool.
+    It also means that if shown project are set to "In Progress" then this project will appear again.
     """
 
     parser_classes = (JSONParser,)

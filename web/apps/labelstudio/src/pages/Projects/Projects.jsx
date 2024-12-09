@@ -13,7 +13,7 @@ import { CreateProject } from "../CreateProject/CreateProject";
 import { DataManagerPage } from "../DataManager/DataManager";
 import { SettingsPage } from "../Settings";
 import "./Projects.scss";
-import { EmptyProjectsList, ProjectsList } from "./ProjectsList";
+import { ProjectsList } from "./ProjectsList";
 
 const getCurrentPage = () => {
   const pageNumberFromURL = new URLSearchParams(location.search).get("page");
@@ -126,8 +126,7 @@ export const ProjectsPage = () => {
         <Elem name="loading" case="loading">
           <Spinner size={64} />
         </Elem>
-        <Elem name="content" case="loaded">
-          {projectsList.length ? (
+        <Elem name="content" case="loaded"> {
             <ProjectsList
               projects={projectsList}
               currentPage={currentPage}
@@ -135,9 +134,7 @@ export const ProjectsPage = () => {
               loadNextPage={loadNextPage}
               pageSize={defaultPageSize}
             />
-          ) : (
-            <EmptyProjectsList openModal={openModal} />
-          )}
+          }
           {modal && <CreateProject onClose={closeModal} />}
         </Elem>
       </Oneof>
