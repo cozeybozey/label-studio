@@ -770,6 +770,14 @@ const Model = types
 
       self.currentImage = index;
       self.currentImageEntity = self.findImageEntity(index);
+      const manager = self.getToolsManager()
+      if (isDefined(localStorage.getItem('brightness_' + index))) {
+        for (const tool of manager.allTools()) {
+          if (tool.fullName == "AnonymousModel") {
+            tool.setStroke(parseInt(localStorage.getItem('brightness_' + index)))
+          }
+        }
+      }
       if (isFF(FF_LSDV_4583_6)) self.preloadImages();
     },
 

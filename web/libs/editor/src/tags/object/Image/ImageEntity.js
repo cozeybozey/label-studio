@@ -1,6 +1,6 @@
 import { types } from "mobx-state-tree";
 import { FileLoader } from "../../../utils/FileLoader";
-import { clamp } from "../../../utils/utilities";
+import { clamp, isDefined } from "../../../utils/utilities";
 
 const fileLoader = new FileLoader();
 
@@ -189,7 +189,10 @@ export const ImageEntity = types
 
     setBrightnessGrade(grade) {
       self.brightnessGrade = grade;
-      localStorage.setItem('brightness', grade)
+      var image_index = localStorage.getItem('image_index')
+      if (isDefined(image_index)) {
+        localStorage.setItem('brightness_' + image_index, grade)
+      }
     },
 
     setContrastGrade(grade) {
