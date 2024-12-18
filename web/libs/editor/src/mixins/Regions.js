@@ -71,7 +71,7 @@ const RegionsMixin = types
     },
 
     get currentImageEntity() {
-      return self.parent.findImageEntity(self.item_index ?? 0);
+      return self.parent.findImageEntity(self.item_index ?? parseInt(localStorage.getItem('image_index')) ?? 0);
     },
 
     getConnectedDynamicRegions(excludeSelf) {

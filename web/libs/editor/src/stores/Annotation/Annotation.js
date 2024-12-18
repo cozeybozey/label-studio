@@ -1096,7 +1096,7 @@ const _Annotation = types
 
           if (tag.type !== "image") return;
 
-          const imageEntity = tag.findImageEntity(obj.item_index ?? 0);
+          const imageEntity = tag.findImageEntity(obj.item_index ?? parseInt(localStorage.getItem('image_index')) ?? 0);
 
           if (!imageEntity || imageEntity.imageLoaded) return;
 

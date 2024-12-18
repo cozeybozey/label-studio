@@ -351,7 +351,7 @@ const Model = types
     },
 
     createSerializedResult(region, value) {
-      const index = region.item_index ?? 0;
+      const index = region.item_index ?? parseInt(localStorage.getItem('image_index')) ?? 0;
       const currentImageEntity = self.findImageEntity(index);
 
       const imageDimension = {
