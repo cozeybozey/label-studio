@@ -56,4 +56,5 @@ STALE_FEATURE_FLAGS = {
     'fflag_fix_front_lsdv_4620_memory_leaks_100723_short': False,
     'fflag_fix_back_lsdv_5410_temporary_disable_auto_inference_jobs_short': True,
     'fflag_feat_front_prod_292_archive_workspaces_short': True,
+    'fflag_fix_front_lsdv_4930_selection_tool_fixes_240423_short': False
 }
