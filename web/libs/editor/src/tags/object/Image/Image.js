@@ -771,10 +771,21 @@ const Model = types
       self.currentImage = index;
       self.currentImageEntity = self.findImageEntity(index);
       const manager = self.getToolsManager()
+
+      // Set brightness from local storage
       if (isDefined(localStorage.getItem('brightness_' + index))) {
         for (const tool of manager.allTools()) {
           if (tool.fullName == "AnonymousModel") {
             tool.setStroke(parseInt(localStorage.getItem('brightness_' + index)))
+          }
+        }
+      }
+
+      // Set contrast from local storage
+      if (isDefined(localStorage.getItem('contrast_' + index))) {
+        for (const tool of manager.allTools()) {
+          if (tool.fullName == "ContrastTool") {
+            tool.setStroke(parseInt(localStorage.getItem('contrast_' + index)))
           }
         }
       }

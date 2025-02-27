@@ -197,5 +197,9 @@ export const ImageEntity = types
 
     setContrastGrade(grade) {
       self.contrastGrade = grade;
+      var image_index = localStorage.getItem('image_index')
+      if (isDefined(image_index)) {
+        localStorage.setItem('contrast_' + image_index, grade)
+      }
     },
   }));
