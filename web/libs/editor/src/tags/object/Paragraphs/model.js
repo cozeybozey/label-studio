@@ -9,7 +9,7 @@ import { SyncableMixin } from "../../../mixins/Syncable";
 import { ParagraphsRegionModel } from "../../../regions/ParagraphsRegion";
 import Utils from "../../../utils";
 import { parseValue } from "../../../utils/data";
-import { FF_DEV_2669, FF_DEV_2918, FF_DEV_3666, FF_LSDV_E_278, isFF } from "../../../utils/feature-flags";
+import { FF_DEV_2669, FF_DEV_2918, FF_LSDV_E_278, isFF } from "../../../utils/feature-flags";
 import messages from "../../../utils/messages";
 import { clamp, isDefined, isValidObjectURL } from "../../../utils/utilities";
 import ObjectBase from "../Base";
@@ -190,6 +190,7 @@ const PlayableAndSyncable = types
     audioRef: createRef(),
     audioDuration: null,
     audioFrameHandler: null,
+    _viewRef: null, // Add this line
   }))
   .views((self) => ({
     /**
@@ -221,7 +222,7 @@ const PlayableAndSyncable = types
         if (value.start === undefined) return {};
 
         const start = clamp(value.start ?? 0, 0, self.audioDuration);
-        const _end = value.duration ? start + value.duration : value.end ?? self.audioDuration;
+        const _end = value.duration ? start + value.duration : (value.end ?? self.audioDuration);
         const end = clamp(_end, start, self.audioDuration);
 
         return { start, end };
@@ -412,6 +413,72 @@ const PlayableAndSyncable = types
     setAuthorFilter(value) {
       self.filterByAuthor = value;
     },
+
+    seekToPhrase(idx) {
+      if (!isDefined(idx) || !self._value || idx < 0 || idx >= self._value.length) return;
+
+      const phrase = self._value[idx];
+
+      if (self.playingId === idx) {
+        return;
+      }
+
+      // Check if audio is currently playing
+      const audio = self.audioRef?.current;
+      const isAudioPlaying = audio && !audio.paused;
+
+      // If audio is playing and phrase has timing data, use play() method for proper transition
+      if (isAudioPlaying && phrase.start !== undefined) {
+        self.play(idx);
+        return;
+      }
+
+      // Always set playingId for visual selection, regardless of audio
+      self.playingId = idx;
+
+      // Only handle audio/sync logic if audio timing data exists
+      if (phrase.start !== undefined) {
+        if (self.syncSend) {
+          self.syncSend({ time: phrase.start, playing: false }, "seek");
+        } else {
+          if (audio) {
+            audio.currentTime = phrase.start;
+          }
+        }
+      }
+    },
+
+    setViewRef(ref) {
+      self._viewRef = ref;
+    },
+    selectPhraseText(phraseIndex) {
+      self._viewRef?.selectText?.(phraseIndex);
+    },
+    selectAndAnnotatePhrase(phraseIndex) {
+      // Select text and create annotation
+      self.selectPhraseText(phraseIndex);
+      self._viewRef?.createAnnotationForPhrase?.(phraseIndex);
+    },
+
+    selectAllAndAnnotateCurrentPhrase() {
+      if (!self._value || self._value.length === 0) return;
+      const idx = Math.max(0, self.playingId);
+      self.selectAndAnnotatePhrase(idx);
+    },
+
+    goToNextPhrase() {
+      if (!self._value || self._value.length === 0) return;
+      const currentIdx = self.playingId >= 0 ? self.playingId : -1;
+      const nextIdx = (currentIdx + 1) % self._value.length;
+      self.seekToPhrase(nextIdx);
+    },
+
+    goToPreviousPhrase() {
+      if (!self._value || self._value.length === 0) return;
+      const currentIdx = Math.max(0, self.playingId);
+      const prevIdx = (currentIdx - 1 + self._value.length) % self._value.length;
+      self.seekToPhrase(prevIdx);
+    },
   }));
 
 const ParagraphsLoadingModel = types.model().actions((self) => ({
@@ -516,7 +583,7 @@ const ParagraphsLoadingModel = types.model().actions((self) => ({
 
   addRegions(ranges) {
     const areas = [];
-    const states = isFF(FF_DEV_3666) ? self.getAvailableStates() : self.activeStates();
+    const states = self.getAvailableStates();
 
     if (states.length === 0) return;
 
@@ -540,7 +607,7 @@ const ParagraphsLoadingModel = types.model().actions((self) => ({
     if (isFF(FF_DEV_2918)) {
       return self.addRegions([range])[0];
     }
-    const states = isFF(FF_DEV_3666) ? self.getAvailableStates() : self.activeStates();
+    const states = self.getAvailableStates();
 
     if (states.length === 0) return;
 

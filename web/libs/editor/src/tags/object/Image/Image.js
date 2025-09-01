@@ -1,3 +1,4 @@
+import { ff } from "@humansignal/core";
 import { inject } from "mobx-react";
 import { destroy, getRoot, getType, types } from "mobx-state-tree";
 
@@ -16,9 +17,8 @@ import ToolsManager from "../../../tools/Manager";
 import { parseValue } from "../../../utils/data";
 import {
   FF_DEV_3377,
-  FF_DEV_3666,
+  FF_DEV_3391,
   FF_DEV_3793,
-  FF_DEV_4081,
   FF_LSDV_4583,
   FF_LSDV_4583_6,
   FF_LSDV_4711,
@@ -33,8 +33,13 @@ import { ImageEntityMixin } from "./ImageEntityMixin";
 import { ImageSelection } from "./ImageSelection";
 import { RELATIVE_STAGE_HEIGHT, RELATIVE_STAGE_WIDTH, SNAP_TO_PIXEL_MODE } from "../../../components/ImageView/Image";
 import MultiItemObjectBase from "../MultiItemObjectBase";
+import { FF_BITMASK } from "@humansignal/core/lib/utils/feature-flags";
 
 const IMAGE_PRELOAD_COUNT = 3;
+const ZOOM_INTENSITY = 0.009;
+const MIN_ZOOM = 0.1;
+const MAX_ZOOM = 100;
+const MAX_ZOOM_CHANGE_PER_EVENT = 0.3; // Maximum zoom change per wheel event (30%)
 
 /**
  * The `Image` tag shows an image on the page. Use for all image annotation tasks to display an image on the labeling interface.
@@ -70,7 +75,7 @@ const IMAGE_PRELOAD_COUNT = 3;
  * @meta_description Customize Label Studio with the Image tag to annotate images for computer vision machine learning and data science projects.
  * @param {string} name                       - Name of the element
  * @param {string} value                      - Data field containing a path or URL to the image
- * @param {string} [valueList]                - References a variable that holds a list of image URLs
+ * @param {string} [valueList]                - References a variable that holds a list of image URLs. For an example, see the [Multi-Page Document Annotation](/templates/multi-page-document-annotation) template.
  * @param {boolean} [smoothing]               - Enable smoothing, by default it uses user settings
  * @param {string=} [width=100%]              - Image width
  * @param {string=} [maxWidth=750px]          - Maximum image width
@@ -138,6 +143,8 @@ const IMAGE_CONSTANTS = {
   keypointlabels: "keypointlabels",
   polygonlabels: "polygonlabels",
   brushlabels: "brushlabels",
+  bitmaskModel: "BitmaskModel",
+  bitmasklabels: "bitmasklabels",
   brushModel: "BrushModel",
   ellipselabels: "ellipselabels",
 };
@@ -283,6 +290,15 @@ const Model = types
       return self.zoomScale;
     },
 
+    get layerZoomScalePosition() {
+      return {
+        scaleX: self.zoomScale,
+        scaleY: self.zoomScale,
+        x: self.zoomingPositionX + self.alignmentOffset.x,
+        y: self.zoomingPositionY + self.alignmentOffset.y,
+      };
+    },
+
     get hasTools() {
       return !!self.getToolsManager().allTools()?.length;
     },
@@ -292,9 +308,6 @@ const Model = types
 
       if (isFF(FF_LSDV_4711) && (!value || value === "none")) return "anonymous";
 
-      if (!isFF(FF_DEV_4081)) {
-        return null;
-      }
       if (!value || value === "none") {
         return null;
       }
@@ -403,6 +416,7 @@ const Model = types
         if (
           item.type === IMAGE_CONSTANTS.rectanglelabels ||
           item.type === IMAGE_CONSTANTS.brushlabels ||
+          item.type === IMAGE_CONSTANTS.bitmasklabels ||
           item.type === IMAGE_CONSTANTS.ellipselabels
         ) {
           returnedControl = item;
@@ -572,7 +586,9 @@ const Model = types
       };
     },
   }))
-
+  .volatile((self) => ({
+    manager: null,
+  }))
   // actions for the tools
   .actions((self) => {
     const manager = ToolsManager.getInstance({ name: self.name });
@@ -582,11 +598,12 @@ const Model = types
       if (!self.store.task) return;
 
       const parsedValue = self.multiImage ? self.parsedValueList : self.parsedValue;
+      const idPostfix = self.annotation ? `@${self.annotation.id}` : "";
 
       if (Array.isArray(parsedValue)) {
         parsedValue.forEach((src, index) => {
           self.imageEntities.push({
-            id: `${self.name}#${index}`,
+            id: `${self.name}#${index}${idPostfix}`,
             src,
             index,
           });
@@ -600,7 +617,7 @@ const Model = types
         }
       } else {
         self.imageEntities.push({
-          id: `${self.name}#0`,
+          id: `${self.name}#0${idPostfix}`,
           src: parsedValue,
           index: 0,
         });
@@ -609,15 +626,18 @@ const Model = types
     }
 
     function afterAttach() {
-      if (self.selectioncontrol) manager.addTool("MoveTool", Tools.Selection.create({}, env));
+      if (ff.isActive(FF_DEV_3391) && !self.annotation) {
+        return;
+      }
+      if (self.selectioncontrol) manager.addTool("MoveTool", Tools.Selection.create({}, env), "MoveTool");
 
-      if (self.zoomcontrol) manager.addTool("ZoomPanTool", Tools.Zoom.create({}, env));
+      if (self.zoomcontrol) manager.addTool("ZoomPanTool", Tools.Zoom.create({}, env), "ZoomPanTool");
 
-      if (self.brightnesscontrol) manager.addTool("BrightnessTool", Tools.Brightness.create({}, env));
+      if (self.brightnesscontrol) manager.addTool("BrightnessTool", Tools.Brightness.create({}, env), "BrightnessTool");
 
-      if (self.contrastcontrol) manager.addTool("ContrastTool", Tools.Contrast.create({}, env));
+      if (self.contrastcontrol) manager.addTool("ContrastTool", Tools.Contrast.create({}, env), "ContrastTool");
 
-      if (self.rotatecontrol) manager.addTool("RotateTool", Tools.Rotate.create({}, env));
+      if (self.rotatecontrol) manager.addTool("RotateTool", Tools.Rotate.create({}, env), "RotateTool");
 
       createImageEntities();
     }
@@ -937,17 +957,61 @@ const Model = types
       self.resetZoomPositionToCenter();
     },
 
-    handleZoom(val, mouseRelativePos = { x: self.canvasSize.width / 2, y: self.canvasSize.height / 2 }) {
-      if (val) {
-        let zoomScale = self.currentZoom;
+    getInertialZoom(val) {
+      const invert = getRoot(self).settings.invertedZoom ? 1 : -1;
 
-        zoomScale = val > 0 ? zoomScale * self.zoomBy : zoomScale / self.zoomBy;
+      // Invert the delta value so that:
+      // - Pinch out (positive deltaY) zooms in
+      // - Pinch in (negative deltaY) zooms out
+      // - Scroll up (positive deltaY) zooms in
+      // - Scroll down (negative deltaY) zooms out
+      const invertedVal = val * invert;
+
+      // Calculate the zoom change using exponential formula
+      // This provides smooth zooming for both mouse wheel and trackpad pinch
+      const zoomChange = Math.exp(invertedVal * ZOOM_INTENSITY);
+
+      // Limit the maximum zoom change per event to prevent aggressive zooming
+      // This prevents users from accidentally zooming too far with a single wheel event
+      const limitedZoomChange = Math.max(
+        1 - MAX_ZOOM_CHANGE_PER_EVENT,
+        Math.min(1 + MAX_ZOOM_CHANGE_PER_EVENT, zoomChange),
+      );
+
+      return clamp(self.currentZoom * limitedZoomChange, MIN_ZOOM, MAX_ZOOM);
+    },
+
+    /**
+     * Handle zoom events from mouse wheel or trackpad pinch
+     * Unified smooth zoom behavior that works well for both input methods
+     * @param {number} val - The delta value from the wheel event
+     * @param {Object} mouseRelativePos - The mouse position relative to the canvas
+     */
+    handleZoom(
+      val,
+      mouseRelativePos = { x: self.canvasSize.width / 2, y: self.canvasSize.height / 2 },
+      isEvent = false,
+    ) {
+      if (val) {
+        const zoomScale = ff.isActive(FF_BITMASK)
+          ? isEvent
+            ? self.getInertialZoom(val)
+            : val > 0
+              ? self.currentZoom * self.zoomBy
+              : self.currentZoom / self.zoomBy
+          : val > 0
+            ? self.currentZoom * self.zoomBy
+            : self.currentZoom / self.zoomBy;
+
+        // Handle negative zoom restrictions
         if (self.negativezoom !== true && zoomScale <= 1) {
           self.setZoom(1);
           self.setZoomPosition(0, 0);
           self.updateImageAfterZoom();
           return;
         }
+
+        // Handle zoom out to fit or smaller
         if (zoomScale <= 1) {
           self.setZoom(zoomScale);
           self.setZoomPosition(0, 0);
@@ -955,7 +1019,7 @@ const Model = types
           return;
         }
 
-        // DON'T TOUCH THIS
+        // Zoom to point (mouse position) - keeps the point under the cursor in the same position
         let stageScale = self.zoomScale;
 
         const mouseAbsolutePos = {
@@ -1136,15 +1200,8 @@ const Model = types
     },
 
     checkLabels() {
-      let labelStates;
-
-      if (isFF(FF_DEV_3666)) {
-        // there should be at least one available label or none of them should be selected
-        labelStates = self.activeStates() || [];
-      } else {
-        // there is should be at least one state selected for *labels object
-        labelStates = (self.states() || []).filter((s) => s.type.includes("labels"));
-      }
+      // there should be at least one available label or none of them should be selected
+      const labelStates = self.activeStates() || [];
       const selectedStates = self.getAvailableStates();
 
       return selectedStates.length !== 0 || labelStates.length === 0;

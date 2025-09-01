@@ -1,6 +1,8 @@
-import { applySnapshot, getSnapshot, types } from "mobx-state-tree";
+import { type Instance, type SnapshotIn, types } from "mobx-state-tree";
 import { guidGenerator } from "../utils/unique";
 
+export type CustomButtonType = Instance<typeof CustomButton>;
+export type CustomButtonSnType = SnapshotIn<typeof CustomButton>;
 /**
  * Custom buttons that can be injected from outside application.
  * The only required property is `name`. If the `name` is one of the predefined buttons, it will be rendered as such.
@@ -10,16 +12,23 @@ export const CustomButton = types
   .model("CustomButton", {
     id: types.optional(types.identifier, guidGenerator),
     name: types.string,
-    title: types.maybe(types.string),
-    look: types.maybe(
-      types.enumeration(["primary", "danger", "destructive", "alt", "outlined", "active", "disabled"] as const),
+    title: types.string,
+    variant: types.maybe(
+      types.enumeration(["primary", "neutral", "positive", "negative", "warning", "inverted"] as const),
     ),
+    look: types.maybe(types.enumeration(["filled", "outlined", "string"])),
+    size: types.maybe(types.enumeration(["medium", "small", "smaller"])),
     tooltip: types.maybe(types.string),
     ariaLabel: types.maybe(types.string),
     disabled: types.maybe(types.boolean),
+    props: types.maybe(types.frozen()),
   })
   .actions((self) => ({
-    updateProps(newProps: Partial<typeof self>) {
-      applySnapshot(self, Object.assign({}, getSnapshot(self), newProps));
+    updateState(newState: CustomButtonSnType) {
+      for (const key in newState) {
+        if (key in self) {
+          self[key] = newState[key];
+        }
+      }
     },
   }));

@@ -6,16 +6,16 @@
 
 import { inject, observer } from "mobx-react";
 import type React from "react";
-import { memo, type ReactNode } from "react";
-import { Button } from "../../common/Button/Button";
-import { Tooltip } from "../../common/Tooltip/Tooltip";
+import { memo, type ReactElement } from "react";
+import { Tooltip, Button } from "@humansignal/ui";
+import type { MSTStore } from "../../stores/types";
 
 type MixedInParams = {
   store: MSTStore;
   history: any;
 };
 
-export function controlsInjector<T extends {}>(fn: (props: T & MixedInParams) => ReactNode) {
+export function controlsInjector<T extends {}>(fn: (props: T & MixedInParams) => ReactElement) {
   const wrapped = inject(({ store }) => {
     return {
       store,
@@ -23,10 +23,8 @@ export function controlsInjector<T extends {}>(fn: (props: T & MixedInParams) =>
     };
   })(fn);
   // inject type doesn't handle the injected props, so we have to force cast it
-  return wrapped as unknown as (props: T) => ReactNode;
+  return wrapped as unknown as (props: T) => ReactElement;
 }
-
-const TOOLTIP_DELAY = 0.8;
 
 type ButtonTooltipProps = {
   title: string;
@@ -36,7 +34,7 @@ type ButtonTooltipProps = {
 export const ButtonTooltip = controlsInjector<ButtonTooltipProps>(
   observer(({ store, title, children }) => {
     return (
-      <Tooltip title={title} enabled={store.settings.enableTooltips} mouseEnterDelay={TOOLTIP_DELAY}>
+      <Tooltip title={title} disabled={!store.settings.enableTooltips}>
         {children}
       </Tooltip>
     );
@@ -51,63 +49,39 @@ type AcceptButtonProps = {
 
 export const AcceptButton = memo(
   observer(({ disabled, history, store }: AcceptButtonProps) => {
-    return (
-      <ButtonTooltip key="accept" title="Accept annotation: [ Ctrl+Enter ]">
-        <Button
-          aria-label="accept-annotation"
-          disabled={disabled}
-          look="primary"
-          onClick={async () => {
-            const selected = store.annotationStore?.selected;
+    const annotation = store.annotationStore.selected;
+    // changes in current sessions or saved draft
+    const hasChanges = history.canUndo || annotation.versions.draft;
 
-            selected?.submissionInProgress();
-            await store.commentStore.commentFormSubmit();
-            store.acceptAnnotation();
-          }}
-        >
-          {history.canUndo ? "Fix + Accept" : "Accept"}
-        </Button>
-      </ButtonTooltip>
+    return (
+      <Button
+        key="accept"
+        tooltip="Accept annotation: [ Ctrl+Enter ]"
+        aria-label="accept-annotation"
+        disabled={disabled}
+        onClick={async () => {
+          annotation.submissionInProgress();
+          await store.commentStore.commentFormSubmit();
+          store.acceptAnnotation();
+        }}
+      >
+        {hasChanges ? "Fix + Accept" : "Accept"}
+      </Button>
     );
   }),
 );
 
-type RejectButtonProps = {
-  disabled: boolean;
-  store: MSTStore;
-  /**
-   * Handler wrapper for reject with required comment,
-   * conditions are checked in wrapper and if all good the `action` is called.
-   **/
-  onRejectWithComment: (event: React.MouseEvent, action: () => any) => void;
+export const RejectButtonDefinition = {
+  id: "reject",
+  name: "reject",
+  title: "Reject",
+  variant: "negative",
+  look: "outlined",
+  ariaLabel: "reject-annotation",
+  tooltip: "Reject annotation: [ Ctrl+Space ]",
+  // @todo we need this for types compatibility, but better to fix CustomButtonType
+  disabled: false,
 };
-
-export const RejectButton = memo(
-  observer(({ disabled, store, onRejectWithComment }: RejectButtonProps) => {
-    return (
-      <ButtonTooltip key="reject" title="Reject annotation: [ Ctrl+Space ]">
-        <Button
-          aria-label="reject-annotation"
-          disabled={disabled}
-          onClick={async (e) => {
-            const action = () => store.rejectAnnotation({});
-            const selected = store.annotationStore?.selected;
-
-            if (store.hasInterface("comments:reject") ?? true) {
-              onRejectWithComment(e, action);
-            } else {
-              selected?.submissionInProgress();
-              await store.commentStore.commentFormSubmit();
-              action();
-            }
-          }}
-        >
-          Reject
-        </Button>
-      </ButtonTooltip>
-    );
-  }),
-);
 
 type SkipButtonProps = {
   disabled: boolean;
@@ -122,26 +96,27 @@ type SkipButtonProps = {
 export const SkipButton = memo(
   observer(({ disabled, store, onSkipWithComment }: SkipButtonProps) => {
     return (
-      <ButtonTooltip key="skip" title="Cancel (skip) task: [ Ctrl+Space ]">
-        <Button
-          aria-label="skip-task"
-          disabled={disabled}
-          onClick={async (e) => {
-            const action = () => store.skipTask({});
-            const selected = store.annotationStore?.selected;
+      <Button
+        key="skip"
+        aria-label="skip-task"
+        disabled={disabled}
+        look="outlined"
+        tooltip="Cancel (skip) tapk [ Ctrl+Space ]"
+        onClick={async (e) => {
+          const action = () => store.skipTask({});
+          const selected = store.annotationStore?.selected;
 
-            if (store.hasInterface("comments:skip") ?? true) {
-              onSkipWithComment(e, action);
-            } else {
-              selected?.submissionInProgress();
-              await store.commentStore.commentFormSubmit();
-              store.skipTask({});
-            }
-          }}
-        >
-          Skip
-        </Button>
-      </ButtonTooltip>
+          if (store.hasInterface("comments:skip") ?? true) {
+            onSkipWithComment(e, action);
+          } else {
+            selected?.submissionInProgress();
+            await store.commentStore.commentFormSubmit();
+            store.skipTask({});
+          }
+        }}
+      >
+        Skip
+      </Button>
     );
   }),
 );
@@ -149,22 +124,22 @@ export const SkipButton = memo(
 export const UnskipButton = memo(
   observer(({ disabled, store }: { disabled: boolean; store: MSTStore }) => {
     return (
-      <ButtonTooltip key="cancel-skip" title="Cancel skip: []">
-        <Button
-          aria-label="cancel-skip"
-          disabled={disabled}
-          look="primary"
-          onClick={async () => {
-            const selected = store.annotationStore?.selected;
+      <Button
+        key="cancel-skip"
+        tooltip="Cancel skip: []"
+        aria-label="cancel-skip"
+        look="outlined"
+        disabled={disabled}
+        onClick={async () => {
+          const selected = store.annotationStore?.selected;
 
-            selected?.submissionInProgress();
-            await store.commentStore.commentFormSubmit();
-            store.unskipTask();
-          }}
-        >
-          Cancel skip
-        </Button>
-      </ButtonTooltip>
+          selected?.submissionInProgress();
+          await store.commentStore.commentFormSubmit();
+          store.unskipTask();
+        }}
+      >
+        Cancel skip
+      </Button>
     );
   }),
 );

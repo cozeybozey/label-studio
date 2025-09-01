@@ -1,8 +1,9 @@
 import { forwardRef, memo, type MutableRefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Block, Elem } from "../../utils/bem";
-import { FF_LSDV_4711, isFF } from "../../utils/feature-flags";
+import { FF_LSDV_4711, FF_VIDEO_FRAME_SEEK_PRECISION, isFF } from "../../utils/feature-flags";
 import { clamp, isDefined } from "../../utils/utilities";
 import "./VideoCanvas.scss";
+import { useLoopRange } from "./hooks/useLoopRange";
 import { MAX_ZOOM, MIN_ZOOM } from "./VideoConstants";
 import { VirtualCanvas } from "./VirtualCanvas";
 import { VirtualVideo } from "./VirtualVideo";
@@ -37,6 +38,12 @@ type VideoProps = {
   onEnded?: () => void;
   onResize?: (dimensions: VideoDimentions) => void;
   onError?: (error: any) => void;
+
+  loopFrameRange?: boolean;
+  selectedFrameRange?: {
+    start: number;
+    end: number;
+  };
 };
 
 type PanOptions = {
@@ -54,6 +61,10 @@ export const clampZoom = (value: number) => clamp(value, MIN_ZOOM, MAX_ZOOM);
 
 const zoomRatio = (canvasWidth: number, canvasHeight: number, width: number, height: number) =>
   Math.min(1, Math.min(canvasWidth / width, canvasHeight / height));
+
+// Browsers can only handle time to the nearest 2ms, so we need to round to that precision when seeking by frames
+// https://developer.mozilla.org/en-US/docs/Web/API/HTMLMediaElement/currentTime
+const BROWSER_TIME_PRECISION = 0.002;
 
 export interface VideoRef {
   currentFrame: number;
@@ -74,6 +85,7 @@ export interface VideoRef {
   play: () => void;
   pause: () => void;
   goToFrame: (frame: number) => void;
+  frameSteppedTime: (time?: number) => number;
   seek: (time: number) => void;
   setContrast: (value: number) => void;
   setBrightness: (value: number) => void;
@@ -167,7 +179,9 @@ export const VideoCanvas = memo(
         if (!contextRef.current) return;
 
         const currentTime = videoRef.current?.currentTime ?? 0;
-        const frameNumber = Math.round(currentTime * framerate);
+        const frameNumber = isFF(FF_VIDEO_FRAME_SEEK_PRECISION)
+          ? Math.ceil(currentTime * framerate)
+          : Math.round(currentTime * framerate);
         const frame = clamp(frameNumber, 1, length || 1);
         const onChange = props.onFrameChange ?? (() => {});
 
@@ -250,11 +264,13 @@ export const VideoCanvas = memo(
       updateFrame();
 
       if (playing) {
-        raf.current = requestAnimationFrame(handleAnimationFrame);
+        raf.current = requestAnimationFrame(handleAnimationFrameRef.current);
       } else {
         cancelAnimationFrame(raf.current!);
       }
     };
+    const handleAnimationFrameRef = useRef(handleAnimationFrame);
+    handleAnimationFrameRef.current = handleAnimationFrame;
 
     useEffect(() => {
       if (!playing) {
@@ -263,7 +279,7 @@ export const VideoCanvas = memo(
     }, [drawVideo, playing]);
 
     useEffect(() => {
-      if (playing) raf.current = requestAnimationFrame(handleAnimationFrame);
+      if (playing) raf.current = requestAnimationFrame(handleAnimationFrameRef.current);
 
       return () => {
         cancelAnimationFrame(raf.current!);
@@ -403,20 +419,40 @@ export const VideoCanvas = memo(
         setSaturation(value);
       },
       play() {
+        prepareLoop();
         videoRef.current?.play();
       },
       pause() {
         videoRef.current?.pause();
+        if (isFF(FF_VIDEO_FRAME_SEEK_PRECISION)) {
+          this.currentTime = clamp(this.frameSteppedTime(), 0, this.duration);
+        }
       },
       seek(time) {
         this.currentTime = clamp(time, 0, this.duration);
         requestAnimationFrame(() => drawVideo());
       },
+      frameSteppedTime(time?: number): number {
+        if (isFF(FF_VIDEO_FRAME_SEEK_PRECISION)) {
+          return (
+            Math.round((time ?? this.currentTime) / BROWSER_TIME_PRECISION) * BROWSER_TIME_PRECISION +
+            BROWSER_TIME_PRECISION
+          );
+        }
+        return time ?? this.currentTime;
+      },
       goToFrame(frame: number) {
         const frameClamped = clamp(frame, 1, length);
 
-        this.currentTime = frameClamped / framerate;
-        requestAnimationFrame(() => drawVideo());
+        // We need to subtract 1 from the frame number because the frame number is 1-based
+        // and the currentTime is 0-based
+        const frameZeroBased = frameClamped - 1;
+
+        // Calculate exact frame time
+        const exactTime = frameZeroBased / framerate;
+
+        // Round to next closest browser precision frame time
+        this.currentTime = this.frameSteppedTime(exactTime);
       },
     };
 
@@ -425,6 +461,17 @@ export const VideoCanvas = memo(
     } else if (ref) {
       ref.current = refSource;
     }
+
+    const { prepareLoop } = useLoopRange({
+      loopFrameRange: props.loopFrameRange,
+      selectedFrameRange: props.selectedFrameRange,
+      videoRef,
+      refSource,
+      framerate,
+      onRedrawRequest: () => {
+        updateFrame(true);
+      },
+    });
 
     useEffect(() => {
       const { width, height } = videoDimensions;
@@ -459,7 +506,9 @@ export const VideoCanvas = memo(
           const video = videoRef.current;
 
           loadTimeout = setTimeout(() => {
-            const length = Math.ceil(video.duration * framerate);
+            const length = isFF(FF_VIDEO_FRAME_SEEK_PRECISION)
+              ? Math.round(video.duration * framerate)
+              : Math.ceil(video.duration * framerate);
             const [width, height] = [video.videoWidth, video.videoHeight];
 
             const dimensions = {

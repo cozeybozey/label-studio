@@ -115,6 +115,13 @@ class ThirdPartyModelVersion(ModelVersion):
         'organizations.Organization', on_delete=models.CASCADE, related_name='third_party_model_versions', null=True
     )
 
+    @property
+    def project(self):
+        # TODO: can it be just a property of the model version?
+        if self.parent_model and self.parent_model.associated_projects.exists():
+            return self.parent_model.associated_projects.first()
+        return None
+
     def has_permission(self, user):
         return user.active_organization == self.organization
 
@@ -187,7 +194,7 @@ class ModelRun(models.Model):
         Executing a raw SQL query here for speed. This ignores any foreign key relationships
         so if another model has a Prediction fk and set to on_delete=CASCADE for example,
         it will not take affect. The only relationship like this that currently exists
-        is in Annotation.parent_prediction, which we are handling here
+        is in Annotation.parent_prediction, which we are handling here.
         """
         predictions = Prediction.objects.filter(model_run=self.id)
         prediction_ids = [p.id for p in predictions]
