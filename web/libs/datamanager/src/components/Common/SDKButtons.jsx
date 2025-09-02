@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 import { useSDK } from "../../providers/SDKProvider";
 import { Button } from "@humansignal/ui";
-import { RadioGroup } from "./RadioGroup/RadioGroup";
-import { Tooltip } from "./Tooltip/Tooltip";
+import { RadioGroup } from "./RadioGroup/RadioGroup.jsx"; ;
+import { Tooltip } from "@humansignal/ui";
 
 const SDKButton = ({ eventName, ...props }) => {
   const sdk = useSDK();

@@ -649,9 +649,9 @@ class ProjectDoneAPI(GetParentObjectMixin, generics.CreateAPIView):
         POST=all_permissions.projects_change,
     )
 
-    @swagger_auto_schema(auto_schema=None)
+    @extend_schema(exclude=True)
     def post(self, *args, **kwargs):
-        project = self.get_parent_object()
+        project = self.parent_object
         project.is_done = True
         project.save(update_fields=['is_done'])
         return Response(status=status.HTTP_200_OK)
@@ -667,9 +667,9 @@ class ProjectInProgressAPI(GetParentObjectMixin, generics.CreateAPIView):
         POST=all_permissions.projects_change,
     )
 
-    @swagger_auto_schema(auto_schema=None)
+    @extend_schema(exclude=True)
     def post(self, *args, **kwargs):
-        project = self.get_parent_object()
+        project = self.parent_object
         project.is_done = False
         project.save(update_fields=['is_done'])
         return Response(status=status.HTTP_200_OK)

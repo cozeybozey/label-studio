@@ -15,7 +15,7 @@ import { Select } from "@humansignal/ui";
 import "./Pagination.scss";
 import { useUpdateEffect } from "../../utils/hooks";
 import { RadioGroup } from "../../../../../libs/datamanager/src/components/Common/RadioGroup/RadioGroup.jsx"; 
-import { Tooltip } from "../Tooltip/Tooltip";
+import { Tooltip } from "@humansignal/ui";
 
 interface PaginationProps {
   name?: string;
